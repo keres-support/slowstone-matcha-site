@@ -1,5 +1,5 @@
 // Shared by every page: phone menu, bag, drink choices, the mill counter, opening hours.
-import goods from './goods.js?v=8069120a';
+import goods from './goods.js?v=c2bfb42a';
 const $ = (s, el = document) => el.querySelector(s), all = (s, el = document) => [...el.querySelectorAll(s)], root = document.documentElement, base = new URL('media/', import.meta.url).href;
 const usd = n => '$' + (n % 1 ? n.toFixed(2) : n), ITEMS = new Map([...goods.drinks, ...goods.food, ...goods.tins].map(x => [x.id, x])), LISTS = [goods.MILK, goods.SWEET, goods.TEA], NAMES = ['Milk', 'Sweetness', 'Strength'];
 

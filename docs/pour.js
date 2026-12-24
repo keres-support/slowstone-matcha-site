@@ -5,7 +5,7 @@ const N = 6, HOLD = [.5, .5, .5, .5, .5, .9], CLIP = [1.7, 1.5, 1.5, 1.6, 1.5]; 
 const AT = [], FROM = []; let sum = 0; for (let i = 0; i < N; i++) { AT[i] = sum; sum += HOLD[i]; if (i < N - 1) { FROM[i] = sum; sum += CLIP[i]; } } sec.style.height = `calc(${sum * 100}svh + 100svh)`;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 
-const still = []; const load = i => { const m = new Image(); m.src = `${base}k${i + 1}${narrow() ? '-s' : ''}.webp`; return m.decode().then(() => { still[i] = m; kick(); }, () => { }); };
+const still = []; const load = i => { return fetch(`${base}k${i + 1}${narrow() ? '-s' : ''}.webp`).then(r => r.blob()).then(createImageBitmap).then(m => { still[i] = m; kick(); }, () => { }); };
 /** Frames arrive coarse to fine, so scrolling works before everything is in. */
 class Film {
   constructor(i) { this.i = i; this.blobs = new Map(); this.live = new Map(); this.busy = new Set(); this.n = 0; }
@@ -35,12 +35,12 @@ function place(q) { // q: 0 to 5, whole numbers are the rests
   if (!narrow()) { const s = Math.max(W / 16, H / 9); return { x: (W - 16 * s) / 2, y: (H - 9 * s) * .5, w: 16 * s, h: 9 * s }; }
   const i = Math.min(N - 2, Math.floor(q)), e = ease(clamp((q - i - .1) / .8)), h = H * mix(TALL[i], TALL[i + 1], e), w = h * 16 / 9, m = mix(MID[i], MID[i + 1], e); return { x: W / 2 - w * m, y: H * .055, w, h };
 }
-const strip = document.createElement('canvas'); strip.width = 12; strip.height = 1; const sc = strip.getContext('2d'); sc.imageSmoothingQuality = 'high';
+const strip = document.createElement('canvas'); strip.width = 12; strip.height = 1; const sc = strip.getContext('2d'); sc.imageSmoothingQuality = 'medium';
 /** The plain background carries on above and below the picture, evened out so it shows no streaks. */
 function carry(im, y, h, x, top, w, tall) { sc.drawImage(im, 0, y, im.width, h, 0, 0, 12, 1); c.drawImage(strip, 0, 0, 12, 1, x, top, w, tall); }
 function put(im, b, a = 1) { if (!im || a <= 0) return; c.globalAlpha = a; c.drawImage(im, b.x, b.y, b.w, b.h); if (b.y > 0) carry(im, 0, 8, b.x, 0, b.w, b.y + 1); const low = b.y + b.h; if (low < H) carry(im, im.height - 9, 8, b.x, low - 1, b.w, H - low + 1); c.globalAlpha = 1; }
 function draw() {
-  let i = N - 1; while (i > 0 && p < AT[i]) i--; const rest = i === N - 1 || p < FROM[i], t = rest ? 0 : clamp((p - FROM[i]) / CLIP[i]), q = i + t; c.setTransform(D, 0, 0, D, 0, 0); c.imageSmoothingQuality = 'high'; const b = place(q);
+  let i = N - 1; while (i > 0 && p < AT[i]) i--; const rest = i === N - 1 || p < FROM[i], t = rest ? 0 : clamp((p - FROM[i]) / CLIP[i]), q = i + t; c.setTransform(D, 0, 0, D, 0, 0); c.imageSmoothingQuality = 'low'; const b = place(q); // 'high' is far too slow on a large sharp screen, and looks the same here
   if (rest || calm) put(still[calm && t > .5 ? i + 1 : i] ?? still[0], b); else { const f = films[i], im = f.n ? f.get(t * (f.n - 1), dir) : null; if (!im) { put(still[i], b); put(still[i + 1], b, ease(t)); } else { put(im, b); if (t < .05) put(still[i], b, 1 - t / .05); if (t > .93) put(still[i + 1], b, ease((t - .93) / .07)); } }
   films.forEach((f, k) => { if (Math.abs(k - q) > 1.6 && f.live.size) f.drop(); });
   words.forEach((w, k) => { const o = k === i && rest ? 1 : k === i ? 1 - clamp(t / .16) : k === i + 1 ? clamp((t - .82) / .16) : 0; w.style.opacity = o; w.style.visibility = o > .01 ? 'visible' : 'hidden'; w.style.setProperty('--go', calm ? 0 : k === i && !rest ? -clamp(t / .16) : k === i + 1 ? 1 - clamp((t - .82) / .16) : 0); w.classList.toggle('live', o > .6); });
